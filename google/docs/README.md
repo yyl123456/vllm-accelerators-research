@@ -7,6 +7,8 @@
 
 Google 方案是业内**“AOT 静态编译与 SPMD 多芯片并行路线”**的代表范式。
 
+**2026-12-08 路线更新**：[Google TPU 与华为昇腾的 vLLM 路线及仓库](20261208-google-tpu-ascend-vllm-routes.md) 记录当前官方分工。JAX 模型走 `vllm-jax`，迁移期间源码与开发仍在 `tpu-inference`。原生 PyTorch 模型走独立的 `vllm-torchtpu` 插件，底层由 `torch_tpu` 提供。下文的 TorchAX 链路描述固定源码基线。
+
 ---
 
 ## 官方路线侧重与侧重程度说明

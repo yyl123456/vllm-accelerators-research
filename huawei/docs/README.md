@@ -7,6 +7,8 @@
 
 昇腾方案是业内**“解析执行与动态 Capture 路线（Eager + Graph Replay）”**的代表范式，同时通过 TorchAir 探索了 `torch.compile` / GE 图编译路线。
 
+**2026-12-08 路线更新**：[Google TPU 与华为昇腾的 vLLM 路线及仓库](../../google/docs/20261208-google-tpu-ascend-vllm-routes.md) 记录当前官方分工。`vllm-ascend` 的默认图执行由 ACLGraph 负责，`npugraph_ex` 可在捕获前优化 FX 图。XliteGraph 是同一插件里的可选路径，运行时位于 GVirt 的 `xlite/`。
+
 ---
 
 ## 官方路线侧重与侧重程度说明
