@@ -16,6 +16,18 @@
 
 共用的 Serving、调度与插件契约入口为 [vllm-project/vllm](https://github.com/vllm-project/vllm)。Google 的旧版 `tpu-inference` 仍有通过 TorchAX 桥接 PyTorch 模型的实现。新部署的 PyTorch 入口是 `vllm-torchtpu`。[vLLM JAX 迁移说明](https://github.com/vllm-project/vllm-jax#readme) · [vLLM TorchTPU 架构](https://vllm.ai/blog/2026-10-20-vllm-torchtpu)
 
+## PyTorch 设备后端
+
+两边都用 PyTorch Dispatcher 的 `PrivateUse1` 扩展点。vLLM 插件负责接入 Serving 引擎，设备后端负责把 PyTorch 张量与算子接到硬件。
+
+| 维度 | Google TPU | 华为昇腾 |
+| --- | --- | --- |
+| PyTorch 设备后端 | [TorchTPU](https://github.com/google-pytorch/torch_tpu)，包 `torch_tpu`，设备 `torch.device("tpu")` | [TorchNPU](https://github.com/Ascend/pytorch)，包 `torch_npu`，设备 `torch.device("npu")` |
+| 固定源码注册入口 | `torch_tpu@d7a3c1cc` 的 `_loader.py:L256` 重命名 `PrivateUse1`，`L400` 用 `tpu` 初始化。[注册源码](https://github.com/google-pytorch/torch_tpu/blob/d7a3c1cc73a115376a058c7664986f5e34ca8362/src/torch_tpu/_loader.py#L251-L262) | `torch_npu@b262bae2` 的 `torch_npu/_init/registry/backend.py:L46-L49` 重命名 `PrivateUse1` 并注册 `torch.npu`。[注册源码](https://github.com/Ascend/pytorch/blob/b262bae21efdcccc31c28fbb96ed85c6020df943/torch_npu/_init/registry/backend.py#L46-L49) |
+| 执行方式 | 默认 eager 逐算子异步调度。算子形成 `DeferredOp`，经 StableHLO / XLA 编译或命中缓存后交给 PJRT。`torch.compile(backend="tpu")` 接收 FX 图并编译执行。[执行模型](https://github.com/google-pytorch/torch_tpu/blob/d7a3c1cc73a115376a058c7664986f5e34ca8362/docs/torchtpu_execution_model.md) | Eager 的 ATen 算子经 `torch_npu` 和 OpPlugin 派发到 CANN 算子接口。vLLM 默认图路径通过 `torch.npu.NPUGraph` 捕获与重放，支持的编译配置使用 `npugraph_ex` 优化 FX 图。[OpPlugin](https://gitcode.com/Ascend/op-plugin) · [图模式指南](https://docs.vllm.ai/projects/ascend/en/v0.34.0rc/user_guide/feature_guide/graph_mode.html) |
+
+Google 已用 TorchTPU 取代旧的 PyTorch/XLA（`torch_xla`）。OpenXLA 继续作为 TorchTPU 的底层编译器。[PyTorch/XLA 仓库](https://github.com/pytorch/xla) · [Google Cloud 官方说明](https://docs.cloud.google.com/tpu/docs/pytorch-on-tpu)
+
 ## 核对到的发布版本
 
 | 插件 | 官方发布记录 | 配套依据 |
